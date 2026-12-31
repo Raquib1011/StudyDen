@@ -126,7 +126,7 @@ exports.createOrUpdateSpotReview = async (req, res, next) => {
     const review = await SpotReview.findOneAndUpdate(
       { spot: id, user: req.user.id },
       { spot: id, user: req.user.id, rating: parsedRating, reviewText, availableAmenities: normalizedAmenities },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
     ).populate("user", "name email points badges profilePhoto");
 
     res.status(200).json({ review, message: "Review saved successfully" });

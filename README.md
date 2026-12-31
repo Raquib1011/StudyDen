@@ -1,71 +1,66 @@
 # StudyDen
 
-StudyDen is a full-stack MERN web application that helps students discover, share, and evaluate study spots across Dhaka. Users can explore study-friendly locations, check current crowd and noise levels through community check-ins, leave reviews, and help others find the best environment for studying.
+[![E2E tests](https://github.com/Raquib1011/StudyDen/actions/workflows/e2e.yml/badge.svg)](https://github.com/Raquib1011/StudyDen/actions/workflows/e2e.yml)
+
+StudyDen is a full-stack MERN web application that helps students discover, share, and evaluate study spots across Dhaka. Users can explore study-friendly locations, check current crowd and noise levels through community check-ins, leave reviews, and join study events.
+
+StudyDen started as a CSE471 group project at BRAC University ([original repository](https://github.com/RafyPrappo/StudyDen)). This fork continues it independently, with a focus on fixing defects and automated testing. See [Improvements in this fork](#improvements-in-this-fork).
 
 ---
 
 ## Features
 
-### Study Spot Discovery
+### Study spots
 
-* Browse study locations across Dhaka
-* View detailed information for each study spot
-* Search and explore available locations
+* Browse study spots and see each one on a map, with directions
+* Post a new spot by searching for a place or clicking the map
+* Search by title, address or description
+* Filter by type, several amenities at once, and minimum rating
+* Save favourite spots, and list spots that match your saved preferences
+* Report a spot that is wrong or closed
 
-### Community Check-ins
+### Check-ins and analytics
 
-* Report current crowd level
-* Report noise level
-* Help other students choose the best time to visit
+* Report the current crowd and noise level
+* See average crowd, average noise, peak hour (Dhaka time) and recent check-ins for each spot
 
-### Reviews & Ratings
+### Reviews and ratings
 
-* Leave reviews for study spots
-* Rate study environments
-* Read feedback from other students
+* Rate and review a spot after checking in
+* Confirm which amenities are really available
 
-### User Authentication
+### Study events
 
-* User registration
-* Secure login using JWT authentication
-* Password hashing with bcrypt
+* Create, join, share and favourite study events
+* Location-based attendance and endorsements for hosts
+* Optional Google Calendar sync
 
-### Leaderboard
+### Points and community
 
-* View top contributors
-* Encourage community participation
+* Earn points and badges for contributing
+* Leaderboard, profiles with photos, and notifications
 
-### Responsive Design
+### Administration
 
-* Modern UI built with React and Tailwind CSS
-* Responsive layout for desktop and mobile devices
+* Dashboard for members, spot approval and reported spots
+* Import nearby places from Barikoi
+
+### Accounts and design
+
+* Registration and login with JWT in an HTTP-only cookie, and passwords hashed with bcrypt
+* Responsive layout for desktop and mobile
 
 ---
 
 ## Tech Stack
 
-### Frontend
-
-* React
-* Vite
-* React Router
-* Tailwind CSS v4
-
-### Backend
-
-* Node.js
-* Express.js
-* MongoDB
-* Mongoose
-
-### Authentication
-
-* JSON Web Token (JWT)
-* bcrypt
-
-### APIs
-
-* Barikoi Places API *
+| Part | Technology |
+| --- | --- |
+| Frontend | React 19, Vite, React Router, Tailwind CSS v4 |
+| Backend | Node.js, Express, Mongoose 9 |
+| Database | MongoDB |
+| Outside services | Barikoi (maps and places), Google Calendar (optional) |
+| Testing | Playwright, Newman (Postman), GitHub Actions |
 
 ---
 
@@ -74,54 +69,48 @@ StudyDen is a full-stack MERN web application that helps students discover, shar
 ```
 StudyDen/
 │
-├── client/
-│   ├── src/
+├── client/               # React app
 │   ├── public/
-│   └── package.json
+│   └── src/
+│       ├── components/
+│       ├── context/
+│       ├── pages/
+│       └── services/     # Calls to the API
 │
-├── server/
-│   ├── routes/
-│   ├── models/
-│   ├── middleware/
-│   ├── controllers/
-│   └── package.json
+├── server/               # Express API
+│   ├── src/
+│   │   ├── constants/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   └── utils/
+│   └── StudyDen_API_TestSuite.json
 │
-├── e2e/              # Playwright tests
+├── e2e/                  # Playwright tests
 │   ├── tests/
 │   ├── support/
 │   └── playwright.config.js
 │
-└── README.md
+└── .github/workflows/    # Runs the tests on GitHub
 ```
 
 ---
 
 ## Installation
 
-### Clone the repository
+You need **Node.js 22.12 or newer** and **MongoDB**, either on your computer or on MongoDB Atlas.
 
 ```bash
-git clone https://github.com/<your-username>/StudyDen.git
-cd StudyDen
-```
-
-### Install dependencies
-
-#### Client
-
-```bash
-cd client
+git clone https://github.com/Raquib1011/StudyDen.git
+cd StudyDen/server
+npm install
+cd ../client
 npm install
 ```
 
-#### Server
-
-```bash
-cd ../server
-npm install
-```
-
-### Environment Variables
+### Environment variables
 
 Create a `.env` file inside the server directory (see `server/.env.example`).
 
@@ -130,10 +119,9 @@ PORT=9120
 MONGODB_URI=mongodb://127.0.0.1:27017/studyden
 JWT_SECRET=your_secret_key
 BARIKOI_API_KEY=your_barikoi_key
-GROQ_API_KEY=your_groq_key
 ```
 
-`GROQ_API_KEY` is only needed for AI review summaries.
+Optional: `GROQ_API_KEY` for the AI review summary route, and `FRONTEND_URL` for the address of a deployed client.
 
 Create a second `.env` file inside the client directory.
 
@@ -146,68 +134,43 @@ VITE_BARIKOI_API_KEY=your_barikoi_key
 
 ## Running the Project
 
-### Backend
+Start the server and the client in two terminals:
 
 ```bash
 cd server
 npm run dev
 ```
-
-### Frontend
 
 ```bash
 cd client
 npm run dev
 ```
 
-Open the application in your browser at:
+Then open http://localhost:5173.
 
-```
-http://localhost:5173
-```
+> Each time the server starts, it deletes events that began more than 24 hours ago from the database in `MONGODB_URI`. Use a local database for development.
 
 ---
 
-## Future Improvements
+## Improvements in this fork
 
-* Admin dashboard
-* Barikoi API integration for automated location import
-* Study spot analytics
-* Favorites and bookmarks
-* Image uploads
-* Notifications
-* Advanced filtering and recommendations
+### Defects fixed
 
----
+| Problem | Fix |
+| --- | --- |
+| Logged-out visitors opening the home or register page were sent to login | Only an expired session now redirects to login |
+| A wrong password showed "Session expired" | The real reason, "Invalid credentials", is shown |
+| Peak hour was shown in UTC, six hours early | Calculated in Dhaka time |
+| Searching for characters such as `(` crashed with a 500 error | Search text is treated as plain text |
+| Spots with the "Smoking Zone" amenity could not be saved | One shared amenity list for the whole server |
+| When searching quickly, an old answer could replace newer results | Outdated answers are ignored |
+| Analytics needed a page reload after a check-in | They update immediately |
 
-## Software Quality Assurance (SQA) & API Testing
+### New and updated
 
-The project includes an automated SQA testing pipeline to ensure backend endpoint reliability, proper HTTP status codes, payload structures, and latency thresholds.
-
-Running Automated API Tests
-Make sure your backend server is running on http://localhost:9120, then execute:
-
-```bash
-cd server
-npm run test:api
-```
-Test Suite Coverage
-
-* Server Health Check (GET /api/health): Verifies server response, status 200 OK, and execution time under 500ms.
-
-* Public Home Stats (GET /api/home/stats): Validates JSON response structure and public metrics retrieval.
-
-* Spots Directory (GET /api/spots): Ensures correct spot fetching and payload integrity.
-
-Generating Visual Reports
-Executing npm run test:api automatically builds an interactive HTML execution report saved inside server/newman/. Open the .html file in any web browser to view detailed visual test assertions.
-
----
-
-
-### Visual Test Execution Report
-
-![Newman API Test Dashboard](./docs/newman-dashboard.png)
+* **Filter popup:** choose several amenities and a minimum rating together. It replaces a row of buttons that could not be reached on narrow screens.
+* **Automated tests:** Playwright tests for the browser and the API, run by GitHub Actions on every push.
+* **Dependencies:** security updates, including Mongoose 8 to 9. Production packages have no known critical or high vulnerabilities as of December 2026.
 
 ---
 
@@ -259,20 +222,37 @@ GitHub Actions runs the tests on every push to `main` and on every pull request,
 
 ---
 
+## Newman API Tests
+
+A smaller Postman collection checks three public endpoints of a running server: health, home stats and the spots list. Start the server on http://localhost:9120, then run:
+
+```bash
+cd server
+npm run test:api
+```
+
+An HTML report is saved in `server/newman/`.
+
+![Newman API Test Dashboard](./docs/newman-dashboard.png)
+
+---
+
+## Future Improvements
+
+* Show AI review summaries on the spot page (the server route already exists)
+* Delete a spot's reviews and check-ins together with the spot
+* Extend the browser tests to events, the leaderboard and the admin pages
+
+---
+
 ## Learning Outcomes
 
 This project demonstrates experience with:
 
----
-
-* Full-stack MERN development
-* REST API development
+* Full-stack MERN development and REST API design
 * JWT authentication
-* MongoDB database design
-* React component architecture
-* Responsive UI development
-* State management
-* CRUD operations
-* Client-server communication
-* Automated Software Quality Assurance (SQA) and API testing using Postman & Newman CLI.
-* CI-ready CLI test integration and visual reporting.
+* MongoDB data modelling and aggregation
+* React component architecture and responsive design
+* End-to-end and API testing with Playwright, Postman and Newman
+* Continuous integration with GitHub Actions
+* Finding, fixing and regression-testing defects, including a race condition

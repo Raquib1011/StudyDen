@@ -142,7 +142,7 @@ exports.updateSpotStatus = async (req, res, next) => {
         verificationStatus: status,
         verifiedBy: req.user.id,
       },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!spot) {

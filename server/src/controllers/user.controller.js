@@ -55,7 +55,7 @@ exports.updateProfile = async (req, res, next) => {
     const user = await User.findByIdAndUpdate(
       req.user.id,
       updates,
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).select("-passwordHash");
 
     res.json({ user });
@@ -90,7 +90,7 @@ exports.uploadProfilePhoto = async (req, res, next) => {
     const user = await User.findByIdAndUpdate(
       req.user.id,
       { profilePhoto: photoUrl },
-      { new: true }
+      { returnDocument: "after" }
     ).select("-passwordHash");
 
     res.json({ 
@@ -182,7 +182,7 @@ exports.markNotificationRead = async (req, res, next) => {
     const notification = await Notification.findOneAndUpdate(
       { _id: id, user: req.user.id },
       { read: true },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!notification) {
@@ -349,7 +349,7 @@ exports.updateMyPreferences = async (req, res, next) => {
           minRating: parsedMinRating,
         },
       },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).select("preferences");
 
     res.json({
