@@ -26,3 +26,7 @@ server/token.json
 # SQA & Test Reports
 newman/
 server/newman/
+
+# Playwright
+e2e/playwright-report/
+e2e/test-results/

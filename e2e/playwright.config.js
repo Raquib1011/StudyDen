@@ -1,0 +1,64 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// The tests run their own copy of StudyDen on separate ports with a separate
+// database, so they never touch the app or data you use during development.
+const BASE_URL = process.env.BASE_URL || 'http://localhost:5174';
+const API_URL = process.env.API_URL || 'http://localhost:9121';
+const MONGODB_URI = process.env.E2E_MONGODB_URI || 'mongodb://127.0.0.1:27017/studyden_e2e';
+
+// Safety guard: the tests create and delete data, so refuse to run against
+// anything that is not on this machine (the live site, MongoDB Atlas, ...).
+const LOCAL = /^(https?|mongodb):\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/;
+for (const [name, value] of Object.entries({ BASE_URL, API_URL, E2E_MONGODB_URI: MONGODB_URI })) {
+  if (!LOCAL.test(value)) {
+    throw new Error(`${name} must point to localhost: these tests create and delete data.`);
+  }
+}
+
+export default defineConfig({
+  testDir: './tests',
+
+  // Fail the CI run if someone leaves a test.only in the code.
+  forbidOnly: !!process.env.CI,
+  // One retry in CI, none locally, so flaky tests are noticed and fixed.
+  retries: process.env.CI ? 1 : 0,
+
+  reporter: [['list'], ['html', { open: 'never' }]],
+
+  use: {
+    baseURL: BASE_URL,
+    screenshot: 'only-on-failure',
+    trace: 'retain-on-failure',
+  },
+
+  projects: [
+    { name: 'Desktop Chrome', use: { ...devices['Desktop Chrome'] } },
+    { name: 'Pixel 7', use: { ...devices['Pixel 7'] } },
+  ],
+
+  // Playwright starts both servers, waits until each URL responds, runs the
+  // tests, then stops them. Values in `env` win over the .env files.
+  webServer: [
+    {
+      name: 'server',
+      command: 'node src/server.js',
+      cwd: '../server',
+      url: `${API_URL}/api/health`,
+      env: {
+        PORT: new URL(API_URL).port,
+        MONGODB_URI,
+        FRONTEND_URL: BASE_URL,
+        JWT_SECRET: 'only-for-local-e2e-tests',
+      },
+      reuseExistingServer: false,
+    },
+    {
+      name: 'client',
+      command: `npm run dev -- --port ${new URL(BASE_URL).port} --strictPort`,
+      cwd: '../client',
+      url: BASE_URL,
+      env: { VITE_API_BASE_URL: API_URL },
+      reuseExistingServer: false,
+    },
+  ],
+});
