@@ -1,9 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
+import { API_URL, BASE_URL } from './urls.js';
 
 // The tests run their own copy of StudyDen on separate ports with a separate
 // database, so they never touch the app or data you use during development.
-const BASE_URL = process.env.BASE_URL || 'http://localhost:5174';
-const API_URL = process.env.API_URL || 'http://localhost:9121';
 const MONGODB_URI = process.env.E2E_MONGODB_URI || 'mongodb://127.0.0.1:27017/studyden_e2e';
 
 // Safety guard: the tests create and delete data, so refuse to run against
@@ -17,6 +16,7 @@ for (const [name, value] of Object.entries({ BASE_URL, API_URL, E2E_MONGODB_URI:
 
 export default defineConfig({
   testDir: './tests',
+  fullyParallel: true,
 
   // Fail the CI run if someone leaves a test.only in the code.
   forbidOnly: !!process.env.CI,
@@ -32,8 +32,10 @@ export default defineConfig({
   },
 
   projects: [
-    { name: 'Desktop Chrome', use: { ...devices['Desktop Chrome'] } },
-    { name: 'Pixel 7', use: { ...devices['Pixel 7'] } },
+    // API tests need no browser, so they run once and talk to the server directly.
+    { name: 'API', testMatch: 'api.spec.js', use: { baseURL: API_URL } },
+    { name: 'Desktop Chrome', testIgnore: 'api.spec.js', use: { ...devices['Desktop Chrome'] } },
+    { name: 'Pixel 7', testIgnore: 'api.spec.js', use: { ...devices['Pixel 7'] } },
   ],
 
   // Playwright starts both servers, waits until each URL responds, runs the
@@ -51,6 +53,7 @@ export default defineConfig({
         MONGODB_URI,
         FRONTEND_URL: BASE_URL,
         JWT_SECRET: 'only-for-local-e2e-tests',
+        BARIKOI_API_KEY: 'fake-key',
       },
       reuseExistingServer: !process.env.CI,
     },
@@ -59,7 +62,7 @@ export default defineConfig({
       command: `npm run dev -- --port ${new URL(BASE_URL).port} --strictPort`,
       cwd: '../client',
       url: BASE_URL,
-      env: { VITE_API_BASE_URL: API_URL },
+      env: { VITE_API_BASE_URL: API_URL, VITE_BARIKOI_API_KEY: 'fake-key' },
       reuseExistingServer: !process.env.CI,
     },
   ],

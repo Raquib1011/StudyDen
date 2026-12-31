@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Container from "../components/ui/Container";
 import Button from "../components/ui/Button";
@@ -36,49 +36,50 @@ export default function Spots() {
     window.dispatchEvent(event);
   }, [location]);
 
-  const fetchSpots = async () => {
+  // Answers can arrive out of order when filters change quickly. Only the
+  // newest request may update the page, so an old answer cannot replace it.
+  const latestRequest = useRef(0);
+
+  const loadSpots = async (request, errorMessage) => {
+    const requestId = ++latestRequest.current;
+    const isLatest = () => requestId === latestRequest.current;
+
     try {
       setLoading(true);
       setError("");
 
-      const data = await spotApi.getSpots({
-        type: selectedType,
-        amenities: selectedAmenities,
-        minRating: selectedRating,
-        search: searchQuery,
-        page,
-        limit: 9,
-      });
+      const data = await request();
+      if (!isLatest()) return;
 
       setSpots(data.spots || []);
       setTotalPages(data.pagination?.pages || 1);
     } catch (err) {
-      setError("Failed to load study spots. Please try again.");
       console.error(err);
+      if (isLatest()) setError(errorMessage);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   };
 
-  const fetchPreferredSpots = async () => {
-    try {
-      setLoading(true);
-      setError("");
+  const fetchSpots = () =>
+    loadSpots(
+      () =>
+        spotApi.getSpots({
+          type: selectedType,
+          amenities: selectedAmenities,
+          minRating: selectedRating,
+          search: searchQuery,
+          page,
+          limit: 9,
+        }),
+      "Failed to load study spots. Please try again."
+    );
 
-      const data = await spotApi.getMyPreferredSpots({
-        page,
-        limit: 9,
-      });
-
-      setSpots(data.spots || []);
-      setTotalPages(data.pagination?.pages || 1);
-    } catch (err) {
-      setError("Failed to load spots based on your preferences.");
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchPreferredSpots = () =>
+    loadSpots(
+      () => spotApi.getMyPreferredSpots({ page, limit: 9 }),
+      "Failed to load spots based on your preferences."
+    );
 
   const fetchFavouriteIds = async () => {
     try {

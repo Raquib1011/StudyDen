@@ -898,7 +898,7 @@ export default function SpotDetails() {
 
               {analytics && analytics.totalCheckIns > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                  <div data-testid="analytics-crowd" className="rounded-xl border border-gray-100 bg-gray-50 p-4">
                     <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
                       <Users size={16} />
                       Average crowd
@@ -908,7 +908,7 @@ export default function SpotDetails() {
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                  <div data-testid="analytics-noise" className="rounded-xl border border-gray-100 bg-gray-50 p-4">
                     <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
                       <Volume2 size={16} />
                       Average noise
@@ -918,7 +918,7 @@ export default function SpotDetails() {
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                  <div data-testid="analytics-peak-hour" className="rounded-xl border border-gray-100 bg-gray-50 p-4">
                     <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
                       <Clock3 size={16} />
                       Peak hour
@@ -928,7 +928,7 @@ export default function SpotDetails() {
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
+                  <div data-testid="analytics-total" className="rounded-xl border border-gray-100 bg-gray-50 p-4">
                     <div className="text-sm text-gray-500 mb-2">
                       Total check-ins
                     </div>
