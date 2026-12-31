@@ -1,6 +1,7 @@
 {
   "scripts": {
     "test:e2e": "npm --prefix e2e run test:e2e --",
+    "test:e2e:ui": "npm --prefix e2e run test:e2e:ui --",
     "test:e2e:report": "npm --prefix e2e run test:e2e:report --"
   },
   "dependencies": {

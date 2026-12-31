@@ -38,6 +38,8 @@ export default defineConfig({
 
   // Playwright starts both servers, waits until each URL responds, runs the
   // tests, then stops them. Values in `env` win over the .env files.
+  // Locally, a second run shares servers that are already up (for example when
+  // the --ui window is open). These ports are only ever used by the tests.
   webServer: [
     {
       name: 'server',
@@ -50,7 +52,7 @@ export default defineConfig({
         FRONTEND_URL: BASE_URL,
         JWT_SECRET: 'only-for-local-e2e-tests',
       },
-      reuseExistingServer: false,
+      reuseExistingServer: !process.env.CI,
     },
     {
       name: 'client',
@@ -58,7 +60,7 @@ export default defineConfig({
       cwd: '../client',
       url: BASE_URL,
       env: { VITE_API_BASE_URL: API_URL },
-      reuseExistingServer: false,
+      reuseExistingServer: !process.env.CI,
     },
   ],
 });
