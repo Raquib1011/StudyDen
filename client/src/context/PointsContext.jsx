@@ -47,6 +47,7 @@ export function PointsProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function usePoints() {
   const ctx = useContext(PointsContext);
   if (!ctx) throw new Error("usePoints must be used inside <PointsProvider>");

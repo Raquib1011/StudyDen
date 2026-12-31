@@ -4,31 +4,12 @@ import Container from "../components/ui/Container";
 import Button from "../components/ui/Button";
 import SpotCard from "../components/spots/SpotCard";
 import CreateSpotModal from "../components/spots/CreateSpotModal";
+import SpotFilterModal from "../components/spots/SpotFilterModal";
 import { spotApi } from "../services/spot";
 import { useAuth } from "../context/AuthContext";
-import { Search, Loader2, Plus, Star, SlidersHorizontal } from "lucide-react";
+import { Search, Loader2, Plus, SlidersHorizontal, ListFilter, X } from "lucide-react";
 
 const TYPES = ["All", "Public", "Private"];
-
-const AMENITY_FILTERS = [
-  "All",
-  "WiFi",
-  "Charging Points",
-  "AC",
-  "Quiet Zone",
-  "Snacks",
-  "Parking",
-  "Washroom",
-  "Group Seating",
-];
-
-const RATING_FILTERS = [
-  { label: "All", value: "All" },
-  { label: "4+ Stars", value: "4" },
-  { label: "3+ Stars", value: "3" },
-  { label: "2+ Stars", value: "2" },
-  { label: "1+ Stars", value: "1" },
-];
 
 export default function Spots() {
   const location = useLocation();
@@ -37,10 +18,11 @@ export default function Spots() {
   const [spots, setSpots] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState("All");
-  const [selectedAmenity, setSelectedAmenity] = useState("All");
+  const [selectedAmenities, setSelectedAmenities] = useState([]);
   const [selectedRating, setSelectedRating] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState("");
@@ -61,7 +43,7 @@ export default function Spots() {
 
       const data = await spotApi.getSpots({
         type: selectedType,
-        amenity: selectedAmenity,
+        amenities: selectedAmenities,
         minRating: selectedRating,
         search: searchQuery,
         page,
@@ -116,7 +98,7 @@ export default function Spots() {
     }
 
     fetchFavouriteIds();
-  }, [selectedType, selectedAmenity, selectedRating, page, isPreferenceMode]);
+  }, [selectedType, selectedAmenities, selectedRating, page, isPreferenceMode]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -128,6 +110,34 @@ export default function Spots() {
       fetchSpots();
     }
   };
+
+  const applyFilters = ({ amenities, minRating }) => {
+    setSelectedAmenities(amenities);
+    setSelectedRating(minRating);
+    setPage(1);
+  };
+
+  const hasRatingFilter = selectedRating !== "All";
+  const activeFilterCount = selectedAmenities.length + (hasRatingFilter ? 1 : 0);
+
+  const activeFilters = [
+    ...selectedAmenities.map((amenity) => ({
+      label: amenity,
+      remove: () =>
+        applyFilters({
+          amenities: selectedAmenities.filter((item) => item !== amenity),
+          minRating: selectedRating,
+        }),
+    })),
+    ...(hasRatingFilter
+      ? [
+          {
+            label: `${selectedRating}+ Stars`,
+            remove: () => applyFilters({ amenities: selectedAmenities, minRating: "All" }),
+          },
+        ]
+      : []),
+  ];
 
   const handleMyPreferences = async () => {
     setPage(1);
@@ -202,7 +212,7 @@ export default function Spots() {
 
       {!isPreferenceMode && (
         <div className="mb-6">
-          <div className="flex justify-center gap-2 mb-4 overflow-x-auto pb-2 scrollbar-hide">
+          <div className="flex flex-wrap justify-center gap-2">
             {TYPES.map((type) => (
               <button
                 key={type}
@@ -219,46 +229,40 @@ export default function Spots() {
                 {type}
               </button>
             ))}
+
+            <button
+              type="button"
+              onClick={() => setShowFilters(true)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-gray-200 bg-white text-sm font-medium text-gray-700 whitespace-nowrap hover:bg-gray-50 transition-colors"
+            >
+              <ListFilter size={16} aria-hidden="true" />
+              {activeFilterCount > 0 ? `Filters (${activeFilterCount})` : "Filters"}
+            </button>
           </div>
 
-          <div className="flex justify-center gap-2 mb-4 overflow-x-auto pb-2 scrollbar-hide">
-            {AMENITY_FILTERS.map((amenity) => (
+          {activeFilters.length > 0 && (
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+              {activeFilters.map(({ label, remove }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={remove}
+                  aria-label={`Remove ${label} filter`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                >
+                  {label}
+                  <X size={12} aria-hidden="true" />
+                </button>
+              ))}
               <button
-                key={amenity}
-                onClick={() => {
-                  setSelectedAmenity(amenity);
-                  setPage(1);
-                }}
-                className={`px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                  selectedAmenity === amenity
-                    ? "bg-slate-800 text-white"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
+                type="button"
+                onClick={() => applyFilters({ amenities: [], minRating: "All" })}
+                className="px-2 py-1.5 text-xs font-medium text-gray-600 hover:underline"
               >
-                {amenity}
+                Clear all
               </button>
-            ))}
-          </div>
-
-          <div className="flex justify-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
-            {RATING_FILTERS.map((rating) => (
-              <button
-                key={rating.value}
-                onClick={() => {
-                  setSelectedRating(rating.value);
-                  setPage(1);
-                }}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                  selectedRating === rating.value
-                    ? "bg-amber-500 text-white"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                <Star size={14} />
-                {rating.label}
-              </button>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -334,6 +338,15 @@ export default function Spots() {
             </div>
           )}
         </>
+      )}
+
+      {showFilters && (
+        <SpotFilterModal
+          amenities={selectedAmenities}
+          minRating={selectedRating}
+          onApply={applyFilters}
+          onClose={() => setShowFilters(false)}
+        />
       )}
 
       {showCreateModal && (

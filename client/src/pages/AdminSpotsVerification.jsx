@@ -42,7 +42,7 @@ export default function AdminSpotsVerification() {
     try {
       await adminApi.updateSpotStatus(spotId, newStatus);
       setSpots(spots.filter((s) => s._id !== spotId));
-    } catch (err) {
+    } catch {
       alert("Failed to update status");
     } finally {
       setUpdatingId(null);

@@ -42,22 +42,14 @@ export function AuthProvider({ children }) {
       setUser,
       isAdmin: user?.role === "admin",
       login: async (email, password) => {
-        try {
-          const res = await authApi.login({ email, password });
-          setUser(res.user);
-          return res.user;
-        } catch (err) {
-          throw err;
-        }
+        const res = await authApi.login({ email, password });
+        setUser(res.user);
+        return res.user;
       },
       register: async (name, email, password) => {
-        try {
-          const res = await authApi.register({ name, email, password });
-          setUser(res.user);
-          return res.user;
-        } catch (err) {
-          throw err;
-        }
+        const res = await authApi.register({ name, email, password });
+        setUser(res.user);
+        return res.user;
       },
       logout: async () => {
         try {
@@ -75,6 +67,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");

@@ -1,17 +1,14 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { useAuth } from "../../context/AuthContext";
 import Card from "../ui/Card";
 import Button from "../ui/Button";
 import { eventApi } from "../../services/event";
-import { barikoiApi } from "../../services/barikoi";
 import { X, Calendar, MapPin, Users, Tag, FileText, Clock, Loader2, Building2, Sparkles } from "lucide-react";
 
 const TOPICS = ["Design", "Development", "Academic", "Nature", "Other"];
 const BARIKOI_API_KEY = import.meta.env.VITE_BARIKOI_API_KEY;
 
 export default function CreateEventModal({ onClose, onEventCreated }) {
-  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState({

@@ -1,3 +1,4 @@
+const { ALLOWED_AMENITIES } = require("../constants/amenities");
 const User = require("../models/User");
 const Event = require("../models/Event");
 const Notification = require("../models/Notification");
@@ -303,18 +304,6 @@ exports.updateMyPreferences = async (req, res, next) => {
       noiseLevel = null,
       minRating = null,
     } = req.body;
-
-    const ALLOWED_AMENITIES = [
-      "WiFi",
-      "Charging Points",
-      "AC",
-      "Quiet Zone",
-      "Snacks",
-      "Parking",
-      "Washroom",
-      "Group Seating",
-      "Smoking Zone",
-    ];
 
     const normalizedAmenities = Array.isArray(amenities)
       ? amenities.filter((item) => ALLOWED_AMENITIES.includes(item))

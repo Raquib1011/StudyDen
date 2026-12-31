@@ -1,15 +1,6 @@
 const mongoose = require("mongoose");
 
-const ALLOWED_AMENITIES = [
-  "WiFi",
-  "Charging Points",
-  "AC",
-  "Quiet Zone",
-  "Snacks",
-  "Parking",
-  "Washroom",
-  "Group Seating",
-];
+const { ALLOWED_AMENITIES } = require("../constants/amenities");
 
 const spotReviewSchema = new mongoose.Schema(
   {

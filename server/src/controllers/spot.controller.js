@@ -6,6 +6,11 @@ const Spot = require("../models/Spot");
 const User = require("../models/User");
 const mongoose = require("mongoose");
 const axios = require("axios");
+const { ALLOWED_AMENITIES } = require("../constants/amenities");
+const escapeRegex = require("../utils/escapeRegex");
+
+// StudyDen covers Dhaka, so hours are reported in Dhaka time, not UTC.
+const TIMEZONE = "Asia/Dhaka";
 
 const CROWD_LABELS = {
   1: "Very Low",
@@ -36,17 +41,6 @@ const getCrowdStatusFromAverage = (value) => {
   return "High";
 };
 
-const ALLOWED_AMENITIES = [
-  "WiFi",
-  "Charging Points",
-  "AC",
-  "Quiet Zone",
-  "Snacks",
-  "Parking",
-  "Washroom",
-  "Group Seating",
-  "Smoking Zone",
-];
 
 // ----- AI Review Summary helpers (new) -----
 const buildAIReviewPrompt = ({ spotTitle, reviews, peakHourLabel }) => {
@@ -288,12 +282,14 @@ exports.getSpots = async (req, res, next) => {
 
     const filter = { isApproved: true };
     if (type && type !== "All") filter.type = type;
-    if (search) filter.$or = [
-      { title: { $regex: search, $options: "i" } },
-      { address: { $regex: search, $options: "i" } },
-      { description: { $regex: search, $options: "i" } },
-    ];
-    if (amenity && amenity !== "All") filter.amenities = amenity;
+    if (search) {
+      const pattern = { $regex: escapeRegex(search), $options: "i" };
+      filter.$or = [{ title: pattern }, { address: pattern }, { description: pattern }];
+    }
+    if (amenity && amenity !== "All") {
+      // "WiFi,Parking" means the spot must have both.
+      filter.amenities = { $all: String(amenity).split(",") };
+    }
 
     const matchingSpots = await Spot.find(filter)
       .populate("postedBy", "name email points badges profilePhoto")
@@ -478,7 +474,7 @@ exports.getSpotAnalytics = async (req, res, next) => {
       ]),
       SpotCheckIn.aggregate([
         { $match: { spot: spotObjectId } },
-        { $project: { hour: { $hour: "$checkedInAt" } } },
+        { $project: { hour: { $hour: { date: "$checkedInAt", timezone: TIMEZONE } } } },
         { $group: { _id: "$hour", count: { $sum: 1 } } },
         { $sort: { count: -1, _id: 1 } },
         { $limit: 1 },
@@ -533,7 +529,7 @@ exports.getSpotAISummary = async (req, res, next) => {
     const spotObjectId = new mongoose.Types.ObjectId(id);
     const peakHourResult = await SpotCheckIn.aggregate([
       { $match: { spot: spotObjectId } },
-      { $project: { hour: { $hour: "$checkedInAt" } } },
+      { $project: { hour: { $hour: { date: "$checkedInAt", timezone: TIMEZONE } } } },
       { $group: { _id: "$hour", count: { $sum: 1 } } },
       { $sort: { count: -1, _id: 1 } },
       { $limit: 1 },

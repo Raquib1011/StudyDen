@@ -1,17 +1,12 @@
 import { useState, useEffect } from "react";
-import { useAuth } from "../../context/AuthContext";
 import Card from "../ui/Card";
 import Button from "../ui/Button";
 import { spotApi } from "../../services/spot";
 import { Loader2, Star, Sparkles, ThumbsUp, ThumbsDown, Clock3 } from "lucide-react";
 
-const amenityIcons = { /* same as before if any */ };
-
-export default function SpotReviewsCard({ spotId, canReview, amenities, analytics }) {
-  const { user } = useAuth();
+export default function SpotReviewsCard({ spotId, canReview, amenities }) {
   const [reviews, setReviews] = useState([]);
   const [summary, setSummary] = useState(null);
-  const [aiSummary, setAiSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reviewText, setReviewText] = useState("");
   const [rating, setRating] = useState(0);

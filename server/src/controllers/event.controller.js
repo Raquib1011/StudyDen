@@ -1,3 +1,4 @@
+const escapeRegex = require("../utils/escapeRegex");
 const Event = require("../models/Event");
 const Endorsement = require("../models/Endorsement");
 const User = require("../models/User");
@@ -105,7 +106,7 @@ exports.getEvents = async (req, res, next) => {
     const filter = { status: { $in: statusArray } };
     
     if (topic && topic !== "All") filter.topic = topic;
-    if (search) filter.title = { $regex: search, $options: "i" };
+    if (search) filter.title = { $regex: escapeRegex(search), $options: "i" };
 
     // Safety: exclude events with a date older than 24 hours from now
     const now = new Date();

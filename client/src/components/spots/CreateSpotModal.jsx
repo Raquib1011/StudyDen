@@ -22,6 +22,7 @@ const AMENITIES = [
   "Parking",
   "Washroom",
   "Group Seating",
+  "Smoking Zone",
 ];
 
 export default function CreateSpotModal({ onClose, onSpotCreated }) {

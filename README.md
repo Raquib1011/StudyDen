@@ -118,12 +118,23 @@ npm install
 
 ### Environment Variables
 
-Create a `.env` file inside the server directory.
+Create a `.env` file inside the server directory (see `server/.env.example`).
 
 ```env
-PORT=5000
-MONGODB_URI=your_mongodb_connection_string
+PORT=9120
+MONGODB_URI=mongodb://127.0.0.1:27017/studyden
 JWT_SECRET=your_secret_key
+BARIKOI_API_KEY=your_barikoi_key
+GROQ_API_KEY=your_groq_key
+```
+
+`GROQ_API_KEY` is only needed for AI review summaries.
+
+Create a second `.env` file inside the client directory.
+
+```env
+VITE_API_BASE_URL=http://localhost:9120
+VITE_BARIKOI_API_KEY=your_barikoi_key
 ```
 
 ---

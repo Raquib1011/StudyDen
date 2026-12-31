@@ -1,3 +1,4 @@
+const escapeRegex = require('../utils/escapeRegex');
 const { autocomplete: barikoiAutocomplete } = require('../services/barikoi.service');
 const Spot = require('../models/Spot');
 
@@ -24,8 +25,8 @@ exports.searchLocations = async (req, res, next) => {
     const localSpots = await Spot.find({
       isApproved: true,
       $or: [
-        { title: { $regex: q, $options: 'i' } },
-        { address: { $regex: q, $options: 'i' } }
+        { title: { $regex: escapeRegex(q), $options: 'i' } },
+        { address: { $regex: escapeRegex(q), $options: 'i' } }
       ]
     })
     .select('title address location')

@@ -13,18 +13,20 @@ async function request(path, { method = "GET", headers, body, ...rest } = {}) {
       ...rest,
     });
 
-    // Handle 401 Unauthorized – token expired or invalid
-    if (res.status === 401) {
-      // Clear any cached user state (optional)
-      // Redirect to login page
+    const isJson = res.headers.get("content-type")?.includes("application/json");
+    const data = isJson ? await res.json().catch(() => null) : await res.text().catch(() => null);
+
+    // A 401 normally means the session expired, so send the user to login.
+    // Two cases are not an expired session and are handled by the caller:
+    // - /api/auth/*: "nobody is logged in" or "wrong password"
+    // - authRequired: Google Calendar is not connected yet
+    const isAuthRequest = path.startsWith("/api/auth/");
+    if (res.status === 401 && !isAuthRequest && !data?.authRequired) {
       if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
         window.location.href = "/login";
       }
       throw new Error("Session expired. Please log in again.");
     }
-
-    const isJson = res.headers.get("content-type")?.includes("application/json");
-    const data = isJson ? await res.json().catch(() => null) : await res.text().catch(() => null);
 
     if (!res.ok) {
       const message = data?.message || `Request failed (${res.status})`;

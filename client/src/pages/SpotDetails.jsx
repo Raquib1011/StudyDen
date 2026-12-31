@@ -229,6 +229,12 @@ export default function SpotDetails() {
       setMyLatestCheckIn(data.checkIn);
       setLatestCheckIn(data.checkIn);
       setShowCheckInForm(false);
+
+      // Include the new check-in in the analytics without a page refresh.
+      spotApi
+        .getSpotAnalytics(id)
+        .then((res) => setAnalytics(res.analytics || null))
+        .catch((err) => console.error("Failed to refresh analytics:", err));
     } catch (err) {
       console.error("Failed to check in:", err);
       setCheckInError(err.message || "Failed to check in");

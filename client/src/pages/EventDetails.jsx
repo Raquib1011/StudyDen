@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { usePoints } from "../context/PointsContext";
 import Container from "../components/ui/Container";
 import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
@@ -44,7 +43,6 @@ function getEventDateTime(event) {
 export default function EventDetails() {
   const { id } = useParams();
   const { user } = useAuth();
-  const { refreshPoints } = usePoints();
   const navigate = useNavigate();
   
   const [event, setEvent] = useState(null);
@@ -53,7 +51,7 @@ export default function EventDetails() {
   const [isFavorited, setIsFavorited] = useState(false);
   const [showAttendees, setShowAttendees] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [showAuthMessage, setShowAuthMessage] = useState(false);
+  const [, setShowAuthMessage] = useState(false);
   const [hasSynced, setHasSynced] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [calendarConnected, setCalendarConnected] = useState(false);
@@ -89,7 +87,7 @@ export default function EventDetails() {
       try {
         const { connected } = await calendarApi.checkConnection();
         setCalendarConnected(connected);
-      } catch (err) {
+      } catch {
         setCalendarConnected(false);
       } finally {
         setCheckingConnection(false);
@@ -286,7 +284,7 @@ export default function EventDetails() {
       setEvent(data.event);
       setIsFavorited(data.event.isFavorited || false);
       setHasSynced(data.event.hasSynced || false);
-    } catch (err) {
+    } catch {
       setError("Failed to load event details");
     } finally {
       setLoading(false);

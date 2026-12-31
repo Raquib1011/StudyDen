@@ -6,7 +6,7 @@ export const spotApi = {
 
     if (params.type && params.type !== "All") queryParams.append("type", params.type);
     if (params.search) queryParams.append("search", params.search);
-    if (params.amenity && params.amenity !== "All") queryParams.append("amenity", params.amenity);
+    if (params.amenities?.length) queryParams.append("amenity", params.amenities.join(","));
     if (params.minRating && params.minRating !== "All") queryParams.append("minRating", params.minRating);
     if (params.page) queryParams.append("page", params.page);
     if (params.limit) queryParams.append("limit", params.limit);
