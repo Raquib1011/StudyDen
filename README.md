@@ -86,6 +86,11 @@ StudyDen/
 │   ├── controllers/
 │   └── package.json
 │
+├── e2e/              # Playwright tests
+│   ├── tests/
+│   ├── support/
+│   └── playwright.config.js
+│
 └── README.md
 ```
 
@@ -203,6 +208,57 @@ Executing npm run test:api automatically builds an interactive HTML execution re
 ### Visual Test Execution Report
 
 ![Newman API Test Dashboard](./docs/newman-dashboard.png)
+
+---
+
+## Playwright E2E Tests
+
+[![E2E tests](https://github.com/Raquib1011/StudyDen/actions/workflows/e2e.yml/badge.svg)](https://github.com/Raquib1011/StudyDen/actions/workflows/e2e.yml)
+
+End-to-end tests open StudyDen in a real browser and use it the way a student would. Browser tests run on Desktop Chrome and on an emulated Pixel 7 phone.
+
+| Area | What is checked |
+| --- | --- |
+| Home page | Welcome content and navigation, including the phone menu |
+| Login | Correct password, wrong password, protected pages |
+| Create a study spot | A posted spot is saved and listed; a spot without a location is rejected |
+| Search and filter | Area, several amenities, minimum rating, and all of them combined |
+| Spot analytics | Crowd, noise and peak hour, and the update after a check-in |
+| API | Health check under 500 ms, home stats, spots list, special characters in search |
+
+### Run the tests locally
+
+You need MongoDB running on your computer (port 27017). Install everything once:
+
+```bash
+cd server && npm install
+cd ../client && npm install
+cd ../e2e && npm install && npx playwright install chromium
+```
+
+Then, from the main project folder:
+
+```bash
+npm run test:e2e          # run all tests
+npm run test:e2e:ui       # visual mode: watch every step
+npm run test:e2e:report   # open the HTML report of the last run
+```
+
+A failed test saves a screenshot and a trace (a recording you can replay step by step) in the report.
+
+### How it works
+
+* Playwright starts its own copy of the server (port 9121) and client (port 5174) with a separate database, `studyden_e2e`. Development data is never touched.
+* The tests refuse to run against any address that is not on your own computer, because they create and delete data.
+* Each test creates its own account and spots, so tests can run in parallel and in any order.
+* Only outside services (the Barikoi map and Google Fonts) are replaced with fixed answers. StudyDen's own server and database are real.
+
+### Continuous integration
+
+GitHub Actions runs the tests on every push to `main` and on every pull request, using a temporary MongoDB. No repository secrets are needed. To see the report, open the run in the **Actions** tab and download **playwright-report** under Artifacts.
+
+---
+
 ## Learning Outcomes
 
 This project demonstrates experience with:
