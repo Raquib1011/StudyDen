@@ -4,101 +4,18 @@ const Notification = require("../models/Notification"); // Prappo
 const SpotCheckIn = require("../models/SpotCheckIn");
 const Spot = require("../models/Spot");
 const User = require("../models/User");
-const mongoose = require("mongoose");
 const axios = require("axios");
 const { ALLOWED_AMENITIES } = require("../constants/amenities");
+const { CROWD_LABELS, NOISE_LABELS } = require("../constants/checkInLevels");
+const SpotInsight = require("../models/SpotInsight");
+const { getAnalytics } = require("../services/spotAnalytics.service");
 const escapeRegex = require("../utils/escapeRegex");
-
-// StudyDen covers Dhaka, so hours are reported in Dhaka time, not UTC.
-const TIMEZONE = "Asia/Dhaka";
-
-const CROWD_LABELS = {
-  1: "Very Low",
-  2: "Low",
-  3: "Moderate",
-  4: "Busy",
-  5: "Packed",
-};
-
-const NOISE_LABELS = {
-  1: "Silent",
-  2: "Quiet",
-  3: "Moderate",
-  4: "Noisy",
-  5: "Very Noisy",
-};
-
-const getNearestLabel = (value, labels) => {
-  if (!value) return "N/A";
-  const rounded = Math.min(5, Math.max(1, Math.round(value)));
-  return labels[rounded] || "N/A";
-};
 
 const getCrowdStatusFromAverage = (value) => {
   if (value === null || value === undefined) return "N/A";
   if (value <= 2) return "Low";
   if (value <= 3.5) return "Medium";
   return "High";
-};
-
-
-// ----- AI Review Summary helpers (new) -----
-const buildAIReviewPrompt = ({ spotTitle, reviews, peakHourLabel }) => {
-  const formattedReviews = reviews
-    .map((review, index) => {
-      const ratingText = `Rating: ${review.rating}/5`;
-      const text = review.reviewText?.trim() || "No written review";
-      const amenities =
-        review.availableAmenities?.length > 0
-          ? `Amenities mentioned: ${review.availableAmenities.join(", ")}`
-          : "Amenities mentioned: None";
-      return `${index + 1}. ${ratingText}\nReview: ${text}\n${amenities}`;
-    })
-    .join("\n\n");
-
-  return `
-You are summarizing user reviews for a student study-spot platform called StudyDen.
-
-Spot title: ${spotTitle}
-Peak hour from real check-in analytics: ${peakHourLabel || "Not available"}
-
-Based only on the reviews below, generate a JSON object with this exact structure:
-{
-  "summary": "2-4 sentence neutral summary",
-  "pros": ["short point", "short point", "short point"],
-  "cons": ["short point", "short point", "short point"]
-}
-
-Rules:
-- Return ONLY valid JSON.
-- Do not include markdown.
-- Do not invent facts not supported by reviews.
-- Keep pros and cons concise.
-- If there is not enough information for a section, return an empty array for it.
-- Focus on study environment, comfort, noise, amenities, crowd, and usefulness.
-
-Reviews:
-${formattedReviews}
-  `.trim();
-};
-
-const parseAIJson = (text) => {
-  if (!text) {
-    return { summary: "", pros: [], cons: [] };
-  }
-  try {
-    return JSON.parse(text);
-  } catch (err) {
-    const match = text.match(/\{[\s\S]*\}/);
-    if (match) {
-      try {
-        return JSON.parse(match[0]);
-      } catch (innerErr) {
-        return { summary: text, pros: [], cons: [] };
-      }
-    }
-    return { summary: text, pros: [], cons: [] };
-  }
 };
 
 // ----- Review management -----
@@ -394,6 +311,7 @@ exports.deleteSpot = async (req, res, next) => {
     });
 
     await Spot.findByIdAndDelete(id);
+    await SpotInsight.deleteOne({ spot: id });
     res.json({ message: "Spot deleted successfully" });
   } catch (err) {
     next(err);
@@ -466,111 +384,8 @@ exports.getSpotAnalytics = async (req, res, next) => {
     const spot = await Spot.findById(id);
     if (!spot) return res.status(404).json({ message: "Spot not found" });
 
-    const spotObjectId = new mongoose.Types.ObjectId(id);
-    const [summaryResult, peakHourResult, last24HoursCount, last7DaysCount] = await Promise.all([
-      SpotCheckIn.aggregate([
-        { $match: { spot: spotObjectId } },
-        { $group: { _id: "$spot", averageCrowdLevel: { $avg: "$crowdLevel" }, averageNoiseLevel: { $avg: "$noiseLevel" }, totalCheckIns: { $sum: 1 }, latestCheckInAt: { $max: "$checkedInAt" } } },
-      ]),
-      SpotCheckIn.aggregate([
-        { $match: { spot: spotObjectId } },
-        { $project: { hour: { $hour: { date: "$checkedInAt", timezone: TIMEZONE } } } },
-        { $group: { _id: "$hour", count: { $sum: 1 } } },
-        { $sort: { count: -1, _id: 1 } },
-        { $limit: 1 },
-      ]),
-      SpotCheckIn.countDocuments({ spot: id, checkedInAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } }),
-      SpotCheckIn.countDocuments({ spot: id, checkedInAt: { $gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } }),
-    ]);
-
-    const summary = summaryResult[0] || null;
-    const peakHour = peakHourResult[0] || null;
-
-    res.json({
-      analytics: {
-        averageCrowdLevel: summary ? Number(summary.averageCrowdLevel.toFixed(1)) : 0,
-        averageCrowdLabel: summary ? getNearestLabel(summary.averageCrowdLevel, CROWD_LABELS) : "N/A",
-        averageNoiseLevel: summary ? Number(summary.averageNoiseLevel.toFixed(1)) : 0,
-        averageNoiseLabel: summary ? getNearestLabel(summary.averageNoiseLevel, NOISE_LABELS) : "N/A",
-        totalCheckIns: summary ? summary.totalCheckIns : 0,
-        latestCheckInAt: summary ? summary.latestCheckInAt : null,
-        peakHour: peakHour ? { hour: peakHour._id, label: `${String(peakHour._id).padStart(2, "0")}:00 - ${String((peakHour._id + 1) % 24).padStart(2, "0")}:00`, totalCheckIns: peakHour.count } : null,
-        recentCheckIns: { last24Hours: last24HoursCount, last7Days: last7DaysCount },
-      },
-    });
+    res.json({ analytics: await getAnalytics(id) });
   } catch (err) {
-    next(err);
-  }
-};
-
-// ----- AI Summary (new) -----
-exports.getSpotAISummary = async (req, res, next) => {
-  try {
-    const { id } = req.params;
-    const spot = await Spot.findById(id).select("title");
-    if (!spot) return res.status(404).json({ message: "Spot not found" });
-
-    const reviews = await SpotReview.find({ spot: id })
-      .select("rating reviewText availableAmenities createdAt")
-      .sort({ createdAt: -1 })
-      .lean();
-
-    if (!reviews.length) {
-      return res.json({ summary: "No reviews yet for this spot.", pros: [], cons: [] });
-    }
-
-    const validTextReviews = reviews.filter(
-      (review) => review.reviewText?.trim() || (Array.isArray(review.availableAmenities) && review.availableAmenities.length > 0)
-    );
-    if (!validTextReviews.length) {
-      return res.json({ summary: "There are ratings for this spot, but not enough written feedback yet for an AI summary.", pros: [], cons: [] });
-    }
-
-    const spotObjectId = new mongoose.Types.ObjectId(id);
-    const peakHourResult = await SpotCheckIn.aggregate([
-      { $match: { spot: spotObjectId } },
-      { $project: { hour: { $hour: { date: "$checkedInAt", timezone: TIMEZONE } } } },
-      { $group: { _id: "$hour", count: { $sum: 1 } } },
-      { $sort: { count: -1, _id: 1 } },
-      { $limit: 1 },
-    ]);
-    const peakHour = peakHourResult[0] || null;
-    const peakHourLabel = peakHour ? `${String(peakHour._id).padStart(2, "0")}:00 - ${String((peakHour._id + 1) % 24).padStart(2, "0")}:00` : null;
-
-    if (!process.env.GROQ_API_KEY) {
-      return res.status(500).json({ message: "GROQ_API_KEY is not configured" });
-    }
-
-    const prompt = buildAIReviewPrompt({ spotTitle: spot.title, reviews: validTextReviews.slice(0, 20), peakHourLabel });
-
-    const groqResponse = await axios.post(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        model: "openai/gpt-oss-20b",
-        messages: [
-          { role: "system", content: "You are a careful assistant that returns only valid JSON." },
-          { role: "user", content: prompt },
-        ],
-        temperature: 0.3,
-      },
-      {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
-        },
-      }
-    );
-
-    const rawText = groqResponse.data?.choices?.[0]?.message?.content?.trim() || "";
-    const parsed = parseAIJson(rawText);
-
-    res.json({
-      summary: typeof parsed.summary === "string" && parsed.summary.trim() ? parsed.summary.trim() : "No AI summary available yet.",
-      pros: Array.isArray(parsed.pros) ? parsed.pros.filter(Boolean).slice(0, 5) : [],
-      cons: Array.isArray(parsed.cons) ? parsed.cons.filter(Boolean).slice(0, 5) : [],
-    });
-  } catch (err) {
-    console.error("Groq AI summary error:", err.response?.data || err.message);
     next(err);
   }
 };

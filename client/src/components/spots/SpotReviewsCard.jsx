@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import Card from "../ui/Card";
 import Button from "../ui/Button";
 import { spotApi } from "../../services/spot";
-import { Loader2, Star, Sparkles, ThumbsUp, ThumbsDown, Clock3 } from "lucide-react";
+import { Loader2, Star } from "lucide-react";
 
-export default function SpotReviewsCard({ spotId, canReview, amenities }) {
+export default function SpotReviewsCard({ spotId, canReview, amenities, onReviewSaved }) {
   const [reviews, setReviews] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -40,6 +40,7 @@ export default function SpotReviewsCard({ spotId, canReview, amenities }) {
       setRating(0);
       setAvailableAmenities([]);
       fetchReviews();
+      onReviewSaved?.();
     } catch (err) {
       setError(err.message || "Failed to save review");
     } finally { setSubmitting(false); }
@@ -71,7 +72,7 @@ export default function SpotReviewsCard({ spotId, canReview, amenities }) {
         <form onSubmit={handleSubmit} className="mb-6 border-b pb-6">
           <div className="flex gap-1 mb-3">
             {[1,2,3,4,5].map((i) => (
-              <button type="button" key={i} onClick={() => setRating(i)}
+              <button type="button" key={i} onClick={() => setRating(i)} aria-label={`Rate ${i} out of 5`}
                 className={`p-1 ${i <= rating ? "text-amber-500" : "text-gray-300"}`}>
                 <Star size={22} fill={i <= rating ? "currentColor" : "none"} />
               </button>
@@ -98,7 +99,13 @@ export default function SpotReviewsCard({ spotId, canReview, amenities }) {
       ) : (
         <div className="space-y-4">
           {reviews.map((r) => (
-            <div key={r._id} className="border-b pb-4 last:border-0">
+            <article
+              key={r._id}
+              id={`review-${r._id}`}
+              tabIndex={-1}
+              aria-label={`Review by ${r.user?.name || "Anonymous"}`}
+              className="border-b pb-4 last:border-0 focus:rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-4"
+            >
               <div className="flex items-center gap-2 mb-1">
                 <span className="font-medium text-gray-800">{r.user?.name || "Anonymous"}</span>
                 <div className="flex gap-0.5">
@@ -116,7 +123,7 @@ export default function SpotReviewsCard({ spotId, canReview, amenities }) {
                   ))}
                 </div>
               )}
-            </div>
+            </article>
           ))}
         </div>
       )}

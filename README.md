@@ -29,6 +29,12 @@ StudyDen started as a CSE471 group project at BRAC University ([original reposit
 * Rate and review a spot after checking in
 * Confirm which amenities are really available
 
+### AI review insights
+
+* Condenses a spot's written reviews into a summary, what students like and what to watch out for
+* Links each like and complaint to the reviews behind it
+* Answers questions such as "Is it quiet enough for exams?" from the reviews and check-ins only, and says so when they don't contain the answer
+
 ### Study events
 
 * Create, join, share and favourite study events
@@ -60,6 +66,7 @@ StudyDen started as a CSE471 group project at BRAC University ([original reposit
 | Backend | Node.js, Express, Mongoose 9 |
 | Database | MongoDB |
 | Outside services | Barikoi (maps and places), Google Calendar (optional) |
+| AI | Google Gemini (or another OpenAI-compatible provider) |
 | Testing | Playwright, Newman (Postman), GitHub Actions |
 
 ---
@@ -86,6 +93,7 @@ StudyDen/
 │   │   ├── routes/
 │   │   ├── services/
 │   │   └── utils/
+│   ├── evals/            # Quality checks for the real AI model
 │   └── StudyDen_API_TestSuite.json
 │
 ├── e2e/                  # Playwright tests
@@ -121,7 +129,11 @@ JWT_SECRET=your_secret_key
 BARIKOI_API_KEY=your_barikoi_key
 ```
 
-Optional: `GROQ_API_KEY` for the AI review summary route, and `FRONTEND_URL` for the address of a deployed client.
+Optional:
+
+* `LLM_API_KEY` turns on AI review insights. Create a free Gemini key in [Google AI Studio](https://aistudio.google.com/apikey). Without a key the insights box is hidden.
+* `LLM_BASE_URL` and `LLM_MODEL` select another provider or model that supports the OpenAI format with JSON schemas.
+* `FRONTEND_URL` is the address of a deployed client.
 
 Create a second `.env` file inside the client directory.
 
@@ -168,9 +180,36 @@ Then open http://localhost:5173.
 
 ### New and updated
 
+* **AI review insights:** a summary with linked sources and a question box on every spot page. See [How the AI insights work](#how-the-ai-insights-work).
 * **Filter popup:** choose several amenities and a minimum rating together. It replaces a row of buttons that could not be reached on narrow screens.
 * **Automated tests:** Playwright tests for the browser and the API, run by GitHub Actions on every push.
 * **Dependencies:** security updates, including Mongoose 8 to 9. Production packages have no known critical or high vulnerabilities as of December 2026.
+
+---
+
+## How the AI insights work
+
+1. The server loads up to 30 of a spot's newest written reviews, numbers them, and sends them to the model with the spot's title. Questions also include the check-in statistics. Reviewer names and emails are not sent.
+2. The model must answer in a fixed JSON format and name the review numbers behind each statement.
+3. The server checks those numbers. Likes, complaints and answers that point to no real review are dropped, unless an answer is based on check-ins.
+4. Insights are saved in MongoDB and reused until a review, the prompt or the model changes, so most page views cost no AI request.
+
+Other safeguards:
+
+* The prompt tells the model to treat reviews as data and ignore instructions inside them.
+* Each user can ask 20 questions an hour.
+* If the AI is down, the rest of the page keeps working.
+
+These checks prove that a cited review exists, not that the model understood it correctly, so the page asks readers to check the linked reviews. On Gemini's free plan, Google may use the submitted text to improve its products.
+
+### Measure the real model
+
+The Playwright tests use a fake AI, so they are free and repeatable. A separate script sends fixed examples to the real model and scores the answers, including a Banglish review, instructions hidden in a review, and questions the reviews can't answer. It needs `LLM_API_KEY` and makes 7 requests:
+
+```bash
+cd server
+npm run eval:ai
+```
 
 ---
 
@@ -187,6 +226,7 @@ End-to-end tests open StudyDen in a real browser and use it the way a student wo
 | Create a study spot | A posted spot is saved and listed; a spot without a location is rejected |
 | Search and filter | Area, several amenities, minimum rating, and all of them combined |
 | Spot analytics | Crowd, noise and peak hour, and the update after a check-in |
+| AI review insights | Linked sources, invented statements removed, saved results, AI failure, login required |
 | API | Health check under 500 ms, home stats, spots list, special characters in search |
 
 ### Run the tests locally
@@ -211,10 +251,10 @@ A failed test saves a screenshot and a trace (a recording you can replay step by
 
 ### How it works
 
-* Playwright starts its own copy of the server (port 9121) and client (port 5174) with a separate database, `studyden_e2e`. Development data is never touched.
+* Playwright starts its own copy of the server (port 9121), client (port 5174) and a fake AI (port 9131), with a separate database, `studyden_e2e`. Development data is never touched.
 * The tests refuse to run against any address that is not on your own computer, because they create and delete data.
 * Each test creates its own account and spots, so tests can run in parallel and in any order.
-* Only outside services (the Barikoi map and Google Fonts) are replaced with fixed answers. StudyDen's own server and database are real.
+* Only outside services (the AI model, the Barikoi map and Google Fonts) are replaced with fixed answers. StudyDen's own server and database are real.
 
 ### Continuous integration
 
@@ -239,7 +279,6 @@ An HTML report is saved in `server/newman/`.
 
 ## Future Improvements
 
-* Show AI review summaries on the spot page (the server route already exists)
 * Delete a spot's reviews and check-ins together with the spot
 * Extend the browser tests to events, the leaderboard and the admin pages
 
@@ -251,6 +290,7 @@ This project demonstrates experience with:
 
 * Full-stack MERN development and REST API design
 * JWT authentication
+* LLM application development: structured output, grounded answers with sources, caching and evaluation
 * MongoDB data modelling and aggregation
 * React component architecture and responsive design
 * End-to-end and API testing with Playwright, Postman and Newman

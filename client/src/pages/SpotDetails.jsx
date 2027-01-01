@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import Container from "../components/ui/Container";
 import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
+import SpotInsights from "../components/spots/SpotInsights";
 import SpotReviewsCard from "../components/spots/SpotReviewsCard";
 import { spotApi } from "../services/spot";
 import {
@@ -83,6 +84,7 @@ export default function SpotDetails() {
   const [myLatestCheckIn, setMyLatestCheckIn] = useState(null);
   const [latestCheckIn, setLatestCheckIn] = useState(null);
   const [analytics, setAnalytics] = useState(null);
+  const [savedReviews, setSavedReviews] = useState(0);
 
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
@@ -965,11 +967,12 @@ export default function SpotDetails() {
           </div>
 
           <div className="lg:col-span-1 self-start">
+            <SpotInsights key={`${spot._id}-${savedReviews}`} spotId={spot._id} />
             <SpotReviewsCard
               spotId={spot._id}
               canReview={canReview}
               amenities={spot.amenities || []}
-              analytics={analytics}
+              onReviewSaved={() => setSavedReviews((count) => count + 1)}
             />
           </div>
         </div>

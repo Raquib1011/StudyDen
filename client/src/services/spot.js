@@ -46,7 +46,9 @@ export const spotApi = {
 
   getSpotAnalytics: (id) => api.get(`/api/spots/${id}/analytics`),
 
-  getAISummary: (id) => api.get(`/api/spots/${id}/ai-summary`),
+  getInsights: (id) => api.get(`/api/spots/${id}/insights`),
+
+  askAboutSpot: (id, question) => api.post(`/api/spots/${id}/ask`, { question }),
 
   createSpot: (data) => api.post("/api/spots", data, { credentials: "include" }),
 

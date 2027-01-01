@@ -39,7 +39,7 @@ export const test = base.extend({
   },
 
   // Shortcuts to prepare data as `account` without clicking through the screens.
-  api: async ({ request, account: _account }, use) => {
+  api: async ({ request, playwright, account: _account }, use) => {
     const post = async (path, data) => {
       const response = await request.post(`${API_URL}${path}`, { data });
       await expect(response).toBeOK();
@@ -62,6 +62,20 @@ export const test = base.extend({
         (await post(`/api/spots/${spot._id}/check-in`, levels)).checkIn,
       // The app only accepts reviews from people who have checked in.
       review: (spot, rating) => post(`/api/spots/${spot._id}/reviews`, { rating }),
+
+      // A written review by another, new account (one person can only leave one).
+      reviewAs: async (name, spot, rating, reviewText, levels = { crowdLevel: 3, noiseLevel: 3 }) => {
+        const person = await playwright.request.newContext();
+        const steps = [
+          ['/api/auth/register', { name, email: `e2e-${randomUUID()}@example.com`, password: randomUUID() }],
+          [`/api/spots/${spot._id}/check-in`, levels],
+          [`/api/spots/${spot._id}/reviews`, { rating, reviewText }],
+        ];
+        for (const [path, data] of steps) {
+          await expect(await person.post(`${API_URL}${path}`, { data })).toBeOK();
+        }
+        await person.dispose();
+      },
     });
   },
 });

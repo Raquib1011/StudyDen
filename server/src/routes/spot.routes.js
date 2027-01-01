@@ -14,9 +14,10 @@ const {
   getSpotsByMyPreferences,
   getSpotDirections,
   getSpotAnalytics,
-  getSpotAISummary,
   reportSpot,
 } = require("../controllers/spot.controller");
+const { getInsights, askAboutSpot } = require("../controllers/insight.controller");
+const askLimit = require("../middleware/askLimit.middleware");
 
 const router = express.Router();
 
@@ -29,7 +30,8 @@ router.post("/:id/check-in", requireAuth, createSpotCheckIn);
 
 router.get("/:id/directions", requireAuth, getSpotDirections);
 router.get("/:id/analytics", getSpotAnalytics);
-router.get("/:id/ai-summary", getSpotAISummary);
+router.get("/:id/insights", requireAuth, getInsights);
+router.post("/:id/ask", requireAuth, askLimit, askAboutSpot);
 
 router.get("/:id/reviews", getSpotReviews);
 router.get("/:id/my-review", requireAuth, getMySpotReview);
